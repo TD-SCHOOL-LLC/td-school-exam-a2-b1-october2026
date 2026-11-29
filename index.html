@@ -204,12 +204,50 @@
     border-radius:10px; border:2px solid var(--ink); background:var(--card); cursor:pointer; margin-bottom:14px;
   }
   .empty-note{ color:var(--ink-soft); font-weight:700; font-size:14px; padding:20px 0; text-align:center; }
+  /* ---- Gate qutusu daxilindəki Admin / Müəllim girişi ---- */
+  .gate-card .gate-top{ text-align:right; margin:-14px 0 12px; }
+  .gate-card .staff-btn{
+    width:auto; display:inline-block; margin:0; padding:6px 12px; font-size:13px;
+    font-family:'Fredoka', sans-serif; font-weight:600; cursor:pointer;
+    background:#fff; color:var(--ink); border:2px solid var(--ink); border-radius:10px;
+    box-shadow:var(--shadow);
+  }
+  .gate-card .staff-btn:hover{ border-color:var(--sky); }
+  .gate-card .teacher-login-link{
+    display:block; width:auto; margin:16px auto 0; padding:0; background:none; border:none; box-shadow:none;
+    color:var(--ink-soft); font-family:'Nunito', sans-serif; font-size:12.5px; font-weight:700;
+    cursor:pointer; text-decoration:underline;
+  }
+  /* ---- Parol xanası + göz ikonu ---- */
+  .gate-card .pw-wrap{ position:relative; margin-bottom:12px; }
+  .gate-card .pw-wrap input{ margin-bottom:0; padding-right:48px; }
+  .gate-card .pw-wrap .eye-btn{
+    position:absolute; right:6px; top:50%; transform:translateY(-50%);
+    width:38px; height:34px; padding:0; margin:0; border:none; background:transparent;
+    font-size:19px; line-height:1; cursor:pointer; color:var(--ink); box-shadow:none;
+  }
+  /* ---- Admin ---- */
+  .del-btn{
+    font-family:'Fredoka', sans-serif; font-weight:600; font-size:12.5px; padding:5px 10px;
+    border-radius:8px; border:2px solid var(--marker); background:#fff; color:var(--marker); cursor:pointer;
+  }
+  .del-btn:hover{ background:var(--marker); color:#fff; }
+  .admin-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; border:2px solid var(--paper-line); border-radius:10px; margin-bottom:6px; font-weight:800; background:#fff; }
+  .admin-add{ display:flex; gap:8px; margin:14px 0 8px; }
+  .admin-add input{ flex:1; min-width:0; padding:11px 12px; border-radius:10px; border:2px solid #D7DEE4; font-family:'Nunito',sans-serif; font-weight:700; font-size:14.5px; background:#fff; color:var(--ink); }
+  .admin-add input:focus{ outline:none; border-color:var(--sky); }
+  .admin-add .refresh-btn{ margin-bottom:0; white-space:nowrap; }
+  .admin-status{ text-align:center; font-weight:800; font-size:13.5px; min-height:20px; margin:6px 0; }
+  .staff-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  #appMain.staff header, #appMain.staff .student-strip, #appMain.staff .progress-wrap,
+  #appMain.staff #questionCard, #appMain.staff #resultBox{ display:none !important; }
 </style>
 </head>
 <body>
 
 <div id="gateOverlay">
   <div class="gate-card">
+    <div class="gate-top"><button type="button" class="staff-btn" onclick="openAdminLogin()">⚙️ Admin</button></div>
     <h2>Salam! 👋</h2>
     <p>Testə başlamazdan əvvəl məlumatlarını daxil et.</p>
     <input id="gateFirst" placeholder="Ad" autocomplete="off">
@@ -262,10 +300,25 @@
       <h2 style="font-family:'Fredoka', sans-serif; font-size:21px; margin:0 0 6px;">📊 Ümumi Nəticələr</h2>
       <p class="q-instruction" style="text-align:left;">Bütün şagirdlərin nəticələri müəllim üzrə qruplaşdırılıb.</p>
       <div class="share-note">ℹ️ Bu siyahı yalnız müəllimlər üçündür.</div>
-      <button class="refresh-btn" onclick="loadResults()">🔄 Yenilə</button>
+      <div class="staff-actions"><button class="refresh-btn" onclick="loadResults()">🔄 Yenilə</button><button class="refresh-btn" onclick="location.reload()">↩ Çıx</button></div>
       <div class="results-table-wrap" id="resultsTableWrap">
         <div class="empty-note">Yüklənir...</div>
       </div>
+    </div>
+  </section>
+
+  <!-- ADMIN (parolla qorunur) -->
+  <section id="adminPage" style="display:none;">
+    <div class="page-card" style="text-align:left;">
+      <h2 style="font-family:'Fredoka', sans-serif; font-size:21px; margin:0 0 6px;">⚙️ Admin — müəllimlər siyahısı</h2>
+      <p class="q-instruction" style="text-align:left;">Şagirdlərin giriş pəncərəsində seçilən müəllimləri buradan idarə et.</p>
+      <div id="adminList"></div>
+      <div class="admin-add">
+        <input id="newTeacher" maxlength="40" placeholder="Yeni müəllimin adı (məs: Nigar müəllimə)" autocomplete="off">
+        <button class="refresh-btn" id="adminAddBtn" onclick="adminAdd()">➕ Əlavə et</button>
+      </div>
+      <div class="admin-status" id="adminStatus"></div>
+      <div class="staff-actions"><button class="refresh-btn" onclick="location.reload()">↩ Çıx</button></div>
     </div>
   </section>
 
@@ -273,14 +326,31 @@
 
 </div><!-- /appMain -->
 
-<div id="teacherGate" style="display:none;position:fixed;inset:0;background:rgba(44,59,78,0.55);backdrop-filter:blur(3px);align-items:center;justify-content:center;z-index:250;padding:16px;">
+<div id="teacherGate" style="display:none;position:fixed;inset:0;background:rgba(44,59,78,0.55);backdrop-filter:blur(3px);align-items:center;justify-content:center;z-index:400;padding:16px;">
   <div class="gate-card">
     <h2>🔐 Müəllim girişi</h2>
     <p>Nəticələr cədvəlini görmək üçün parolu daxil et.</p>
-    <input id="teacherPassword" type="password" placeholder="Parol" autocomplete="off">
+    <div class="pw-wrap">
+      <input id="teacherPassword" type="password" placeholder="Parol" autocomplete="off">
+      <button type="button" class="eye-btn" onclick="togglePw('teacherPassword',this)" aria-label="Parolu göstər" title="Parolu göstər">👁️</button>
+    </div>
     <div class="gate-error" id="teacherError"></div>
     <button class="primary-btn" onclick="checkTeacherPassword()">Daxil ol ➜</button>
     <button class="teacher-login-link" onclick="closeTeacherLogin()">Bağla</button>
+  </div>
+</div>
+
+<div id="adminGate" style="display:none;position:fixed;inset:0;background:rgba(44,59,78,0.55);backdrop-filter:blur(3px);align-items:center;justify-content:center;z-index:400;padding:16px;">
+  <div class="gate-card">
+    <h2>⚙️ Admin girişi</h2>
+    <p>Müəllimlər siyahısını dəyişmək üçün admin parolunu daxil et.</p>
+    <div class="pw-wrap">
+      <input id="adminPassword" type="password" placeholder="Admin parolu" autocomplete="off">
+      <button type="button" class="eye-btn" onclick="togglePw('adminPassword',this)" aria-label="Parolu göstər" title="Parolu göstər">👁️</button>
+    </div>
+    <div class="gate-error" id="adminError"></div>
+    <button class="primary-btn" onclick="checkAdminPassword()">Daxil ol ➜</button>
+    <button class="teacher-login-link" onclick="closeAdminLogin()">Bağla</button>
   </div>
 </div>
 
@@ -352,7 +422,7 @@ function renderQuestion(){
     <div class="nav-row">
       ${currentIndex > 0 ? '<button class="btn-back" onclick="prevQuestion()">⟵ Geri</button>' : ''}
       ${isLast
-        ? '<button class="btn-submit" onclick="finishTest()">✅ Nəticəni göstər</button>'
+        ? '<button class="btn-submit" onclick="finishTest()">✅ Nəticəni göndər</button>'
         : '<button class="btn-next" onclick="nextQuestion()">Növbəti ➜</button>'}
     </div>
   `;
@@ -658,6 +728,131 @@ async function withRetry(fn, attempts, delayMs){
 
 const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwZHDen2njXtL0eEJ4XM-Uq_1GXE2-LlOLZD_6UxuHBYZtFXjnqhn-vhM-RpYPDEXNZAg/exec';
 
+/* ---------------- MÜƏLLİM SİYAHISI (Admin idarə edir) ---------------- */
+const TEACHER_MARKER = '__TEACHER__';          // Admin-in əlavə etdiyi müəllim
+const HIDE_MARKER = '__TEACHER_HIDE__';        // Admin-in siyahıdan sildiyi müəllim
+const TEACHER_CACHE_KEY = 'td_teacher_list_v2';
+const BASE_TEACHERS = ["Qaçay müəllim","Aysel müəllimə","Humay müəllimə","Tavat müəllimə",
+  "Zərifə müəllimə","Firuzə müəllimə","Leyla müəllimə","Xəzər müəllim","Yasəmən müəllimə"];
+
+function escQ(str){
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function normName(n){ return String(n).trim().replace(/\s+/g,' ').toLocaleLowerCase('az'); }
+
+async function fetchRows(){
+  const res = await withRetry(() => fetch(SHEETS_URL + '?t=' + Date.now()).then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r; }), 3, 1200);
+  const data = await res.json();
+  return data.results || [];
+}
+function computeTeachers(rows){
+  const sorted = (rows||[]).slice().sort((a,b) => new Date(a.date) - new Date(b.date));
+  const added = [], hidden = [];
+  sorted.forEach(r => {
+    if(r.first === TEACHER_MARKER && r.teacher) added.push({ name: String(r.teacher).trim(), id: r.id });
+    else if(r.first === HIDE_MARKER && r.teacher) hidden.push({ name: String(r.teacher).trim(), id: r.id });
+  });
+  const hiddenSet = new Set(hidden.map(h => normName(h.name)));
+  const seen = new Set(), list = [];
+  BASE_TEACHERS.concat(added.map(a => a.name)).forEach(n => {
+    const k = normName(n);
+    if(seen.has(k) || hiddenSet.has(k)) return;
+    seen.add(k); list.push(n);
+  });
+  return { list, added, hidden };
+}
+function fillTeacherSelect(list){
+  const sel = document.getElementById('gateTeacher');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">-- Müəllimi seç --</option>' +
+    list.map(n => '<option value="'+escQ(n)+'">'+escQ(n)+'</option>').join('');
+  if(list.includes(cur)) sel.value = cur;
+}
+function cacheTeachers(list){ try{ localStorage.setItem(TEACHER_CACHE_KEY, JSON.stringify(list)); }catch(e){} }
+async function loadTeachers(){
+  try{
+    const cached = JSON.parse(localStorage.getItem(TEACHER_CACHE_KEY) || 'null');
+    if(Array.isArray(cached) && cached.length) fillTeacherSelect(cached);
+  }catch(e){}
+  try{
+    const t = computeTeachers(await fetchRows());
+    fillTeacherSelect(t.list); cacheTeachers(t.list);
+  }catch(e){ console.error('Teacher list load error:', e); }
+}
+loadTeachers();
+
+/* ---- Admin paneli ---- */
+let adminState = { list: [], added: [], hidden: [] };
+function setAdminStatus(msg, bad){
+  const el = document.getElementById('adminStatus');
+  el.style.color = bad ? 'var(--marker)' : 'var(--chalk-green)';
+  el.textContent = msg || '';
+}
+function postJson(obj){
+  return withRetry(() => fetch(SHEETS_URL, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(obj)
+  }).then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r; }), 3, 1200);
+}
+function postMarker(marker, name){
+  return postJson({
+    test: 'Müəllim siyahısı', first: marker, last: '-', teacher: name, group: '-',
+    score: 0, max: 0, pct: 0, answers: [], details: []
+  });
+}
+function renderAdminList(){
+  const box = document.getElementById('adminList');
+  if(!adminState.list.length){ box.innerHTML = '<div class="empty-note">Siyahı boşdur.</div>'; return; }
+  box.innerHTML = adminState.list.map((n,i) =>
+    '<div class="admin-row"><span>🧑‍🏫 '+escQ(n)+'</span><button class="del-btn" onclick="adminDelete('+i+')">🗑️ Sil</button></div>').join('');
+}
+async function loadAdmin(){
+  document.getElementById('adminList').innerHTML = '<div class="empty-note">Yüklənir...</div>';
+  setAdminStatus('');
+  try{
+    adminState = computeTeachers(await fetchRows());
+    renderAdminList(); fillTeacherSelect(adminState.list); cacheTeachers(adminState.list);
+  }catch(e){
+    document.getElementById('adminList').innerHTML = '<div class="empty-note">Siyahı yüklənmədi (server cavab vermir).</div>';
+    console.error('Admin load error:', e);
+  }
+}
+async function adminAdd(){
+  const inp = document.getElementById('newTeacher');
+  const btn = document.getElementById('adminAddBtn');
+  const name = inp.value.trim().replace(/\s+/g,' ');
+  if(name.length < 2){ setAdminStatus('Müəllimin adını yaz.', true); return; }
+  const k = normName(name);
+  if(adminState.list.some(n => normName(n) === k)){ setAdminStatus('Bu müəllim artıq siyahıdadır.', true); return; }
+  btn.disabled = true; setAdminStatus('Əlavə olunur...');
+  try{
+    const hid = adminState.hidden.filter(h => normName(h.name) === k);
+    if(hid.length){
+      for(const h of hid) await postJson({ action: 'delete', id: h.id });     // əvvəl silinmişdisə, geri qaytar
+    } else {
+      await postMarker(TEACHER_MARKER, name);
+    }
+    inp.value = '';
+    await loadAdmin();
+    setAdminStatus('✅ Əlavə olundu: ' + name);
+  }catch(e){ setAdminStatus('Əlavə olunmadı (server cavab vermir). Bir az sonra yenidən cəhd et.', true); console.error(e); }
+  finally{ btn.disabled = false; }
+}
+async function adminDelete(i){
+  const name = adminState.list[i];
+  if(name === undefined) return;
+  if(!confirm('"'+name+'" siyahıdan silinsin? (Köhnə nəticələr silinmir.)')) return;
+  const k = normName(name);
+  const isBase = BASE_TEACHERS.some(b => normName(b) === k);
+  setAdminStatus('Silinir...');
+  try{
+    for(const a of adminState.added.filter(a => normName(a.name) === k)) await postJson({ action: 'delete', id: a.id });
+    if(isBase) await postMarker(HIDE_MARKER, name);
+    await loadAdmin();
+    setAdminStatus('✅ Silindi: ' + name);
+  }catch(e){ setAdminStatus('Silinmədi (server cavab vermir). Bir az sonra yenidən cəhd et.', true); console.error(e); }
+}
+document.getElementById('newTeacher').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); adminAdd(); } });
+
 async function saveResult(scores){
   const statusEl = document.getElementById('saveStatus');
   const record = {
@@ -698,10 +893,35 @@ async function saveResult(scores){
 }
 
 /* ---------------- TEACHER ACCESS ---------------- */
-const TEACHER_PASSWORD = 'imtahan2026';
+const TEACHER_PASSWORD = 'imtahan2026';   // nəticələrə baxmaq
+const ADMIN_PASSWORD = 'admin2026';        // admin paneli
+function togglePw(id, btn){
+  const inp = document.getElementById(id);
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.textContent = show ? '🙈' : '👁️';
+  const lbl = show ? 'Parolu gizlət' : 'Parolu göstər';
+  btn.setAttribute('aria-label', lbl); btn.title = lbl;
+  inp.focus();
+}
+function resetPw(id){
+  const inp = document.getElementById(id); inp.value = ''; inp.type = 'password';
+  const btn = inp.parentElement.querySelector('.eye-btn');
+  if(btn){ btn.textContent = '👁️'; btn.setAttribute('aria-label','Parolu göstər'); btn.title = 'Parolu göstər'; }
+}
+function enterStaff(pageId){
+  document.getElementById('gateOverlay').style.display = 'none';
+  const app = document.getElementById('appMain');
+  app.style.display = 'block'; app.classList.add('staff');
+  document.getElementById('teacherPage').style.display = 'none';
+  document.getElementById('adminPage').style.display = 'none';
+  document.getElementById(pageId).style.display = 'block';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
 function openTeacherLogin(){
+  closeAdminLogin();
   document.getElementById('teacherGate').style.display = 'flex';
-  document.getElementById('teacherPassword').value = '';
+  resetPw('teacherPassword');
   document.getElementById('teacherError').textContent = '';
   document.getElementById('teacherPassword').focus();
 }
@@ -710,21 +930,34 @@ function checkTeacherPassword(){
   const val = document.getElementById('teacherPassword').value;
   if(val === TEACHER_PASSWORD){
     closeTeacherLogin();
-    document.getElementById('gateOverlay').style.display = 'none';
-    document.getElementById('appMain').style.display = 'block';
-    document.getElementById('questionCard').style.display = 'none';
-    document.querySelector('.progress-wrap').style.display = 'none';
-    document.getElementById('teacherPage').style.display = 'block';
-    window.scrollTo({top:0, behavior:'smooth'});
+    enterStaff('teacherPage');
     loadResults();
   } else {
     document.getElementById('teacherError').textContent = 'Parol yanlışdır.';
   }
 }
-document.addEventListener('keydown', (e)=>{
-  if(e.key === 'Enter' && document.getElementById('teacherGate').style.display === 'flex'){
-    checkTeacherPassword();
+function openAdminLogin(){
+  closeTeacherLogin();
+  document.getElementById('adminGate').style.display = 'flex';
+  resetPw('adminPassword');
+  document.getElementById('adminError').textContent = '';
+  document.getElementById('adminPassword').focus();
+}
+function closeAdminLogin(){ document.getElementById('adminGate').style.display = 'none'; }
+function checkAdminPassword(){
+  const val = document.getElementById('adminPassword').value;
+  if(val === ADMIN_PASSWORD){
+    closeAdminLogin();
+    enterStaff('adminPage');
+    loadAdmin();
+  } else {
+    document.getElementById('adminError').textContent = 'Parol yanlışdır.';
   }
+}
+document.addEventListener('keydown', (e)=>{
+  if(e.key !== 'Enter') return;
+  if(document.getElementById('teacherGate').style.display === 'flex') checkTeacherPassword();
+  else if(document.getElementById('adminGate').style.display === 'flex') checkAdminPassword();
 });
 
 /* ---------------- TEACHER RESULTS TABLE ---------------- */
@@ -768,7 +1001,7 @@ async function loadResults(){
   try{
     const res = await withRetry(() => fetch(SHEETS_URL).then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r; }), 3, 1200);
     const data = await res.json();
-    const records = data.results || [];
+    const records = (data.results || []).filter(r => r.first !== TEACHER_MARKER && r.first !== HIDE_MARKER);
     records.forEach(r => { r._key = r.id; });
     records.sort((a,b)=> new Date(b.date) - new Date(a.date));
 
